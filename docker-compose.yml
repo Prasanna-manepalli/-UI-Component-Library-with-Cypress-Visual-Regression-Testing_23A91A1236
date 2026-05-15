@@ -1,0 +1,37 @@
+version: '3.8'
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - '3003:3000'
+    environment:
+      - NODE_ENV=production
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:3000"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - cypress-network
+
+  cypress-visual-tests:
+    image: 'cypress/included:12.17.2'
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      - CYPRESS_baseUrl=http://app:3000
+    working_dir: /e2e
+    volumes:
+      - ./:/e2e
+    networks:
+      - cypress-network
+    command: npx cypress run --spec "cypress/e2e/visual/**/*"
+
+networks:
+  cypress-network:
+    driver: bridge
